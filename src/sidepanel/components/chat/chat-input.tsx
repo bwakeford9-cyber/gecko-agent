@@ -7,9 +7,10 @@ interface ChatInputProps {
   disabled: boolean
 }
 
-/** Auto-resizing textarea with Send button */
+/** Auto-resizing textarea with manual resize handle and Send button */
 export function ChatInput({ onSend, disabled }: ChatInputProps) {
   const [value, setValue] = useState('')
+  const [manualResize, setManualResize] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const handleSend = useCallback(() => {
@@ -17,14 +18,13 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
     if (!trimmed || disabled) return
     onSend(trimmed)
     setValue('')
-    // Reset textarea height
+    setManualResize(false)
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto'
     }
   }, [value, disabled, onSend])
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    // Enter sends, Shift+Enter adds newline
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
       handleSend()
@@ -33,10 +33,24 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
 
   const handleInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setValue(e.target.value)
-    // Auto-resize up to 4 lines (~96px)
-    const el = e.target
-    el.style.height = 'auto'
-    el.style.height = Math.min(el.scrollHeight, 96) + 'px'
+    // Auto-resize seulement si l'utilisateur n'a pas redimensionné manuellement
+    if (!manualResize) {
+      const el = e.target
+      el.style.height = 'auto'
+      el.style.height = Math.min(el.scrollHeight, 96) + 'px'
+    }
+  }
+
+  const handleMouseDown = () => {
+    // Détecte le début d'un redimensionnement manuel via la poignée native
+    const el = textareaRef.current
+    if (!el) return
+    const startH = el.offsetHeight
+    const onMouseUp = () => {
+      if (el.offsetHeight !== startH) setManualResize(true)
+      window.removeEventListener('mouseup', onMouseUp)
+    }
+    window.addEventListener('mouseup', onMouseUp)
   }
 
   return (
@@ -46,10 +60,11 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
         value={value}
         onChange={handleInput}
         onKeyDown={handleKeyDown}
+        onMouseDown={handleMouseDown}
         placeholder="Type a message..."
         disabled={disabled}
         rows={1}
-        className="flex-1 resize-none bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 max-h-24 py-2 px-3 rounded-lg border border-input"
+        className="flex-1 resize-vertical bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 min-h-[40px] max-h-[50vh] py-2 px-3 rounded-lg border border-input"
       />
       <Button
         size="icon"

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { Search, Loader2, ChevronDown } from 'lucide-react'
+import { Search, Loader2, ChevronDown, RefreshCw } from 'lucide-react'
 import { Input } from '@/sidepanel/components/ui/input'
 import { useSettingsStore } from '@/stores/settings-store'
 import { cn } from '@/lib/utils'
@@ -48,15 +48,27 @@ export function ModelSelector({ value, onChange, apiKey }: ModelSelectorProps) {
 
   return (
     <div className="space-y-2" ref={containerRef}>
-      <label className="text-sm font-medium">
-        Model
-        {modelsLoading && <Loader2 className="inline h-3 w-3 ml-1.5 animate-spin" />}
-        {!modelsLoading && availableModels.length > 4 && (
-          <span className="text-muted-foreground font-normal ml-1.5">
-            ({availableModels.length} available)
-          </span>
+      <div className="flex items-center gap-1.5">
+        <label className="text-sm font-medium">
+          Model
+          {modelsLoading && <Loader2 className="inline h-3 w-3 ml-1.5 animate-spin" />}
+          {!modelsLoading && availableModels.length > 4 && (
+            <span className="text-muted-foreground font-normal ml-1.5">
+              ({availableModels.length} available)
+            </span>
+          )}
+        </label>
+        {!modelsLoading && apiKey && (
+          <button
+            type="button"
+            onClick={() => loadModels(apiKey)}
+            title="Refresh models"
+            className="p-0.5 rounded text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <RefreshCw className="h-3 w-3" />
+          </button>
         )}
-      </label>
+      </div>
 
       {/* Trigger */}
       <button

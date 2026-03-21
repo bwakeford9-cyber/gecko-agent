@@ -3,7 +3,7 @@
   "name": "Gecko Agent",
   "version": "0.1.0",
   "description": "AI-powered agentic assistant in Chrome's side panel",
-  "permissions": ["sidePanel", "tabs", "storage", "activeTab"],
+  "permissions": ["sidePanel", "tabs", "storage", "activeTab", "scripting"],
   "host_permissions": ["https://*/*", "http://*/*"],
   "background": {
     "service_worker": "src/background/index.ts",
