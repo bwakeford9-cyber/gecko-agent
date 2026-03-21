@@ -20,4 +20,5 @@ export const STORAGE_KEYS = {
   SETTINGS: 'gecko_settings',
   CONVERSATIONS: 'gecko_conversations',
   ONBOARDING: 'gecko_onboarding_completed',
+  PROMPTS: 'gecko_custom_prompts',
 } as const

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useUIStore } from '@/stores/ui-store'
 import { useChatStore } from '@/stores/chat-store'
 import { useSettingsStore } from '@/stores/settings-store'
+import { usePromptsStore } from '@/stores/prompts-store'
 import { Header } from './components/layout/header'
 import { NavigationTabs } from './components/layout/navigation-tabs'
 import { ChatView } from './views/chat-view'
@@ -15,13 +16,15 @@ export function App() {
   const { activeView, onboardingCompleted, loadOnboardingState } = useUIStore()
   const loadConversations = useChatStore((s) => s.loadConversations)
   const loadSettings = useSettingsStore((s) => s.loadSettings)
+  const loadPrompts = usePromptsStore((s) => s.loadPrompts)
 
   // Load persisted state on mount
   useEffect(() => {
     loadOnboardingState()
     loadConversations()
     loadSettings()
-  }, [loadOnboardingState, loadConversations, loadSettings])
+    loadPrompts()
+  }, [loadOnboardingState, loadConversations, loadSettings, loadPrompts])
 
   if (!onboardingCompleted) {
     return (
