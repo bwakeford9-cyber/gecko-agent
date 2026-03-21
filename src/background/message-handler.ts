@@ -7,6 +7,7 @@ import { getConversation, saveConversation } from '@/background/storage/conversa
 import { runAgentLoop } from '@/background/agent/agent-loop'
 import { partialSettingsSchema } from '@/lib/validations/settings-schema'
 import { MAX_CONVERSATION_MESSAGES } from '@/lib/constants'
+import { closeGeckoGroupTabs } from '@/background/tools/tab-group'
 
 /** Handle SEND_MESSAGE: run the agent loop and return all new messages */
 async function handleSendMessage(
@@ -118,6 +119,12 @@ export function handleMessage(
     case MessageType.UPDATE_SETTINGS:
       handleUpdateSettings(message.payload as Record<string, unknown>)
         .then((result) => sendResponse(result))
+      return true
+
+    case MessageType.STOP_AGENT:
+      closeGeckoGroupTabs()
+        .then(() => sendResponse({ success: true }))
+        .catch(() => sendResponse({ success: false }))
       return true
 
     default:

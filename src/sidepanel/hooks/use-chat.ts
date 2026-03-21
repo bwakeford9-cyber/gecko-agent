@@ -7,7 +7,9 @@ export function useChat() {
     activeConversationId,
     isLoading,
     error,
+    streamingContent,
     sendMessage,
+    stopAgent,
     createConversation,
     clearError,
   } = useChatStore()
@@ -18,7 +20,9 @@ export function useChat() {
     messages: activeConversation?.messages ?? [],
     isLoading,
     error,
+    streamingContent,
     sendMessage,
+    stopAgent,
     createConversation,
     clearError,
   }

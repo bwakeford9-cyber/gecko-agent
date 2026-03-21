@@ -9,12 +9,17 @@ interface ChatState {
   activeConversationId: string | null
   isLoading: boolean
   error: string | null
+  /** Accumulated streaming text from the current LLM response */
+  streamingContent: string
 
   /** Load conversations from chrome.storage.local */
   loadConversations: () => Promise<void>
 
-  /** Send a user message and get LLM response via background worker */
+  /** Send a user message and get streamed LLM response via port */
   sendMessage: (content: string) => Promise<void>
+
+  /** Stop the currently running agent process */
+  stopAgent: () => void
 
   /** Create a new empty conversation, returns its ID */
   createConversation: () => string
@@ -32,11 +37,15 @@ interface ChatState {
   clearError: () => void
 }
 
+/** Reference to the active streaming port so we can disconnect it to stop the agent */
+let _activePort: chrome.runtime.Port | null = null
+
 export const useChatStore = create<ChatState>((set, get) => ({
   conversations: [],
   activeConversationId: null,
   isLoading: false,
   error: null,
+  streamingContent: '',
 
   loadConversations: async () => {
     const result = await chrome.storage.local.get(STORAGE_KEYS.CONVERSATIONS)
@@ -66,6 +75,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set((s) => ({
       isLoading: true,
       error: null,
+      streamingContent: '',
       conversations: s.conversations.map((c) =>
         c.id === conversationId
           ? { ...c, messages: [...c.messages, userMessage], updatedAt: new Date().toISOString() }
@@ -73,33 +83,49 @@ export const useChatStore = create<ChatState>((set, get) => ({
       ),
     }))
 
-    // Send to background worker
+    // Open a port for streaming communication
+    const finalConvId = conversationId
     try {
-      const response = await chrome.runtime.sendMessage({
-        type: MessageType.SEND_MESSAGE,
-        payload: { conversationId, content },
+      const port = chrome.runtime.connect({ name: 'gecko-agent-stream' })
+      _activePort = port
+
+      port.onMessage.addListener((msg: { type: string; payload: Record<string, unknown> }) => {
+        handleStreamPortMessage(msg, finalConvId, port)
       })
 
-      if (response?.type === MessageType.LLM_ERROR) {
-        set({ isLoading: false, error: response.payload.error })
-        return
-      }
+      port.onDisconnect.addListener(() => {
+        _activePort = null
+        const s = get()
+        if (s.isLoading) {
+          set({ isLoading: false, streamingContent: '' })
+        }
+      })
 
-      if (response?.type === MessageType.LLM_RESPONSE) {
-        // Agent loop returns all new messages (tool calls + tool results + assistant)
-        const newMessages = (response.payload.messages as Message[]) ?? []
-        set((s) => ({
-          isLoading: false,
-          conversations: s.conversations.map((c) =>
-            c.id === conversationId
-              ? { ...c, messages: [...c.messages, ...newMessages], updatedAt: new Date().toISOString() }
-              : c
-          ),
-        }))
-      }
+      // Send the message through the port
+      port.postMessage({
+        type: MessageType.SEND_MESSAGE,
+        payload: { conversationId: finalConvId, content },
+      })
     } catch {
-      set({ isLoading: false, error: 'Failed to communicate with background worker.' })
+      _activePort = null
+      set({ isLoading: false, error: 'Failed to connect to background worker.' })
     }
+  },
+
+  stopAgent: () => {
+    // 1. Disconnect the streaming port → triggers AbortController in background
+    //    which aborts the agent loop + LLM fetch
+    if (_activePort) {
+      _activePort.disconnect()
+      _activePort = null
+    }
+    // 2. Clear token buffer
+    if (_tokenFlushTimer) { clearTimeout(_tokenFlushTimer); _tokenFlushTimer = null }
+    _tokenBuffer = ''
+    // 3. Send STOP_AGENT to background → closes all Gecko Agent group tabs
+    chrome.runtime.sendMessage({ type: MessageType.STOP_AGENT }).catch(() => {})
+    // 4. Reset UI state
+    set({ isLoading: false, streamingContent: '' })
   },
 
   createConversation: () => {
@@ -158,3 +184,125 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   clearError: () => set({ error: null }),
 }))
+
+/** Batched streaming token buffer — avoids flooding React with per-token re-renders */
+let _tokenBuffer = ''
+let _tokenFlushTimer: ReturnType<typeof setTimeout> | null = null
+const TOKEN_FLUSH_INTERVAL = 80 // ms — flush accumulated tokens to UI
+
+function flushTokenBuffer(): void {
+  if (_tokenBuffer.length === 0) return
+  const buffered = _tokenBuffer
+  _tokenBuffer = ''
+  useChatStore.setState((s) => ({
+    streamingContent: s.streamingContent + buffered,
+  }))
+}
+
+/** Handle incoming stream port messages and update the store */
+function handleStreamPortMessage(
+  msg: { type: string; payload: Record<string, unknown> },
+  conversationId: string,
+  port: chrome.runtime.Port
+): void {
+  const { setState, getState } = useChatStore
+
+  switch (msg.type) {
+    case MessageType.STREAM_TOKEN:
+      // Buffer tokens and flush periodically to avoid flooding the UI
+      _tokenBuffer += msg.payload.token as string
+      if (!_tokenFlushTimer) {
+        _tokenFlushTimer = setTimeout(() => {
+          _tokenFlushTimer = null
+          flushTokenBuffer()
+        }, TOKEN_FLUSH_INTERVAL)
+      }
+      break
+
+    case MessageType.STREAM_TOOL_CALL: {
+      // Flush buffered tokens before switching to tool call mode
+      if (_tokenFlushTimer) { clearTimeout(_tokenFlushTimer); _tokenFlushTimer = null }
+      _tokenBuffer = ''
+
+      const toolMsg = msg.payload.message as Message
+      setState((s) => ({
+        streamingContent: '',
+        conversations: s.conversations.map((c) =>
+          c.id === conversationId
+            ? { ...c, messages: [...c.messages, toolMsg], updatedAt: new Date().toISOString() }
+            : c
+        ),
+      }))
+      break
+    }
+
+    case MessageType.STREAM_TOOL_RESULT: {
+      const { toolCallId, result, success } = msg.payload as {
+        toolCallId: string; result: string; success: boolean
+      }
+      // Optimized: only update the specific conversation and search from the end
+      // (tool results always belong to the most recent assistant message with that toolCallId)
+      setState((s) => ({
+        conversations: s.conversations.map((c) => {
+          if (c.id !== conversationId) return c
+          const msgs = c.messages
+          // Search backwards — the relevant assistant message is always near the end
+          for (let i = msgs.length - 1; i >= 0; i--) {
+            const m = msgs[i]
+            if (m.role !== 'assistant' || !m.toolCalls) continue
+            const tcIdx = m.toolCalls.findIndex((tc) => tc.id === toolCallId)
+            if (tcIdx === -1) continue
+            // Found the message — create a shallow copy with the updated tool call
+            const updatedCalls = [...m.toolCalls]
+            updatedCalls[tcIdx] = { ...updatedCalls[tcIdx], status: success ? 'success' as const : 'error' as const, result }
+            const updatedMsgs = [...msgs]
+            updatedMsgs[i] = { ...m, toolCalls: updatedCalls }
+            return { ...c, messages: updatedMsgs }
+          }
+          return c
+        }),
+      }))
+      break
+    }
+
+    case MessageType.STREAM_END: {
+      // Flush any remaining buffered tokens before finalizing
+      if (_tokenFlushTimer) { clearTimeout(_tokenFlushTimer); _tokenFlushTimer = null }
+      _tokenBuffer = ''
+
+      const newMessages = (msg.payload.messages as Message[]) ?? []
+      const state = getState()
+      const conv = state.conversations.find((c) => c.id === conversationId)
+      // Determine which messages are already in state (tool call messages sent via STREAM_TOOL_CALL)
+      const existingIds = new Set(conv?.messages.map((m) => m.id) ?? [])
+      const missingMessages = newMessages.filter((m) => !existingIds.has(m.id))
+
+      setState((s) => ({
+        isLoading: false,
+        streamingContent: '',
+        conversations: s.conversations.map((c) =>
+          c.id === conversationId
+            ? { ...c, messages: [...c.messages, ...missingMessages], updatedAt: new Date().toISOString() }
+            : c
+        ),
+      }))
+      _activePort = null
+      port.disconnect()
+      break
+    }
+
+    case MessageType.STREAM_ERROR:
+      // Flush any remaining buffered tokens
+      if (_tokenFlushTimer) { clearTimeout(_tokenFlushTimer); _tokenFlushTimer = null }
+      _tokenBuffer = ''
+
+      setState({
+        isLoading: false,
+        streamingContent: '',
+        error: msg.payload.error as string,
+      })
+      _activePort = null
+      port.disconnect()
+      break
+  }
+}

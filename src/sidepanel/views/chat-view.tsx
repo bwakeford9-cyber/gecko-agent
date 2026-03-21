@@ -6,7 +6,7 @@ import { Button } from '@/sidepanel/components/ui/button'
 
 /** Main chat view: message list + input */
 export function ChatView() {
-  const { messages, isLoading, error, sendMessage, clearError } = useChat()
+  const { messages, isLoading, error, streamingContent, sendMessage, stopAgent, clearError } = useChat()
 
   return (
     <div className="flex flex-col h-full">
@@ -28,11 +28,15 @@ export function ChatView() {
 
       {/* Messages area */}
       <div className="flex-1 overflow-hidden">
-        <MessageList messages={messages} isLoading={isLoading} />
+        <MessageList
+          messages={messages}
+          isLoading={isLoading}
+          streamingContent={streamingContent}
+        />
       </div>
 
       {/* Input area */}
-      <ChatInput onSend={sendMessage} disabled={isLoading} />
+      <ChatInput onSend={sendMessage} isLoading={isLoading} onStop={stopAgent} />
     </div>
   )
 }

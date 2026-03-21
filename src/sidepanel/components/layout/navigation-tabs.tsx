@@ -1,8 +1,8 @@
-import { MessageSquare, Settings } from 'lucide-react'
+import { MessageSquare, Settings, Activity } from 'lucide-react'
 import { useUIStore } from '@/stores/ui-store'
 import { cn } from '@/lib/utils'
 
-/** Bottom navigation tabs: Chat / Settings */
+/** Bottom navigation tabs: Chat / Activity / Settings */
 export function NavigationTabs() {
   const { activeView, setActiveView } = useUIStore()
 
@@ -19,6 +19,18 @@ export function NavigationTabs() {
       >
         <MessageSquare className="h-4 w-4" />
         Chat
+      </button>
+      <button
+        onClick={() => setActiveView('activity')}
+        className={cn(
+          'flex-1 flex items-center justify-center gap-1.5 text-xs font-medium transition-colors',
+          activeView === 'activity'
+            ? 'text-primary bg-accent'
+            : 'text-muted-foreground hover:text-foreground'
+        )}
+      >
+        <Activity className="h-4 w-4" />
+        Activity
       </button>
       <button
         onClick={() => setActiveView('settings')}

@@ -15,10 +15,14 @@ export const MAX_CONVERSATION_MESSAGES = 50
 /** Default model when none is selected */
 export const DEFAULT_MODEL_ID: string = DEFAULT_MODELS[0].id
 
+/** Max activity log entries kept */
+export const MAX_ACTIVITY_ENTRIES = 200
+
 /** Storage keys */
 export const STORAGE_KEYS = {
   SETTINGS: 'gecko_settings',
   CONVERSATIONS: 'gecko_conversations',
   ONBOARDING: 'gecko_onboarding_completed',
   PROMPTS: 'gecko_custom_prompts',
+  ACTIVITY_LOG: 'gecko_activity_log',
 } as const

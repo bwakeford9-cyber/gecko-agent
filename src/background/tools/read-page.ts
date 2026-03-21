@@ -45,20 +45,41 @@ function injectedReadPage(): string {
     return parts.join('\n')
   }
 
-  // Clean text from an element, removing noise
-  function cleanEl(el: HTMLElement): string {
-    const clone = el.cloneNode(true) as HTMLElement
-    const kill = ['script', 'style', 'noscript', 'svg', 'iframe', 'code', 'link']
-    for (const tag of kill) {
-      clone.querySelectorAll(tag).forEach((e) => e.remove())
-    }
-    // Remove hidden elements
-    clone.querySelectorAll('[style*="display: none"], [style*="display:none"], [hidden]')
-      .forEach((e) => e.remove())
-    clone.querySelectorAll('.visually-hidden, .a11y-text, .sr-only, [class*="visually-hidden"]')
-      .forEach((e) => e.remove())
+  /** Tags to skip entirely when extracting text */
+  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'SVG', 'IFRAME', 'CODE', 'LINK'])
 
-    const raw = clone.innerText || clone.textContent || ''
+  /** Check if an element should be skipped (hidden or noise) */
+  function shouldSkip(el: Element): boolean {
+    if (SKIP_TAGS.has(el.tagName)) return true
+    const htmlEl = el as HTMLElement
+    if (htmlEl.hidden) return true
+    const style = htmlEl.style
+    if (style && (style.display === 'none' || style.visibility === 'hidden')) return true
+    const cls = htmlEl.className
+    if (typeof cls === 'string' && (cls.includes('visually-hidden') || cls.includes('sr-only') || cls.includes('a11y-text'))) return true
+    return false
+  }
+
+  /** Extract visible text from an element using TreeWalker (avoids cloning entire DOM) */
+  function cleanEl(el: HTMLElement): string {
+    const parts: string[] = []
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode(node) {
+        if (node.nodeType === Node.ELEMENT_NODE && shouldSkip(node as Element)) {
+          return NodeFilter.FILTER_REJECT // skip this subtree
+        }
+        return NodeFilter.FILTER_ACCEPT
+      },
+    })
+
+    while (walker.nextNode()) {
+      if (walker.currentNode.nodeType === Node.TEXT_NODE) {
+        const text = walker.currentNode.textContent?.trim()
+        if (text) parts.push(text)
+      }
+    }
+
+    const raw = parts.join(' ')
     return raw
       .replace(/\{[^}]{80,}\}/g, '')    // remove JSON objects
       .replace(/\[[^\]]{200,}\]/g, '')   // remove large arrays
@@ -94,17 +115,8 @@ function injectedReadPage(): string {
       : combined.slice(0, MAX_LEN) + '\n\n[...truncated]'
   }
 
-  // Generic site extraction
-  const clone = document.body.cloneNode(true) as HTMLElement
-  const removeTags = ['script', 'style', 'noscript', 'svg', 'iframe']
-  for (const tag of removeTags) {
-    clone.querySelectorAll(tag).forEach((el) => el.remove())
-  }
-  const raw = clone.innerText || clone.textContent || ''
-  const cleaned = raw
-    .replace(/\n{3,}/g, '\n\n')
-    .replace(/[ \t]{2,}/g, ' ')
-    .trim()
+  // Generic site extraction — use TreeWalker instead of cloneNode to avoid freezing
+  const cleaned = cleanEl(document.body)
   return cleaned.length <= MAX_LEN
     ? cleaned
     : cleaned.slice(0, MAX_LEN) + '\n\n[...truncated]'

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { STORAGE_KEYS } from '@/lib/constants'
 
-type ActiveView = 'chat' | 'settings' | 'history'
+type ActiveView = 'chat' | 'settings' | 'history' | 'activity'
 
 interface UIState {
   activeView: ActiveView

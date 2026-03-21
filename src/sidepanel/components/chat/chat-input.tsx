@@ -6,11 +6,12 @@ import { cn } from '@/lib/utils'
 
 interface ChatInputProps {
   onSend: (content: string) => void
-  disabled: boolean
+  isLoading: boolean
+  onStop: () => void
 }
 
-/** Auto-resizing textarea with slash command autocomplete and Send button */
-export function ChatInput({ onSend, disabled }: ChatInputProps) {
+/** Auto-resizing textarea with slash command autocomplete and Send/Stop button */
+export function ChatInput({ onSend, isLoading, onStop }: ChatInputProps) {
   const [value, setValue] = useState('')
   const [manualResize, setManualResize] = useState(false)
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -54,7 +55,7 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
 
   const handleSend = useCallback(() => {
     const trimmed = value.trim()
-    if (!trimmed || disabled) return
+    if (!trimmed || isLoading) return
 
     // If exact slash command match, replace with prompt content before sending
     const exactMatch = prompts.find((p) => trimmed === `/${p.command}`)
@@ -66,7 +67,7 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto'
     }
-  }, [value, disabled, onSend, prompts])
+  }, [value, isLoading, onSend, prompts])
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     // Navigate suggestions
@@ -155,18 +156,28 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
           onKeyDown={handleKeyDown}
           onMouseDown={handleMouseDown}
           placeholder="Type a message or / for commands..."
-          disabled={disabled}
+          disabled={isLoading}
           rows={1}
           className="flex-1 resize-vertical bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 min-h-[40px] max-h-[50vh] py-2 px-3 rounded-lg border border-input"
         />
-        <Button
-          size="icon"
-          onClick={handleSend}
-          disabled={disabled || !value.trim()}
-          className="shrink-0"
-        >
-          <Send className="h-4 w-4" />
-        </Button>
+        {isLoading ? (
+          <Button
+            size="icon"
+            onClick={onStop}
+            className="shrink-0 bg-destructive hover:bg-destructive/90 rounded-full"
+          >
+            <div className="h-3 w-3 rounded-sm bg-white" />
+          </Button>
+        ) : (
+          <Button
+            size="icon"
+            onClick={handleSend}
+            disabled={!value.trim()}
+            className="shrink-0"
+          >
+            <Send className="h-4 w-4" />
+          </Button>
+        )}
       </div>
     </div>
   )
