@@ -5,7 +5,7 @@
 <h1 align="center">Gecko Agent</h1>
 
 <p align="center">
-  <strong>AI-powered agentic browser automation assistant — right in your Chrome side panel.</strong>
+  <strong>AI-powered agentic browser automation assistant - right in your Chrome side panel.</strong>
 </p>
 
 <p align="center">
@@ -35,7 +35,7 @@
 
 ## What is Gecko Agent?
 
-Gecko Agent is a Chrome extension that brings an AI-powered assistant directly into your browser's side panel. It connects to large language models (LLMs) through the [OpenRouter](https://openrouter.ai/) API and can **read web pages, automate browser interactions, and execute multi-step workflows** — all from a conversational chat interface.
+Gecko Agent is a Chrome extension that brings an AI-powered assistant directly into your browser's side panel. It connects to large language models (LLMs) through the [OpenRouter](https://openrouter.ai/) API and can **read web pages, automate browser interactions, and execute multi-step workflows**, all from a conversational chat interface.
 
 The agent operates in a **think → act → observe** loop: it analyzes your request, decides which browser action to take, executes it, observes the result, and repeats until the task is complete.
 
@@ -45,18 +45,18 @@ The agent operates in a **think → act → observe** loop: it analyzes your req
 
 ## Features
 
-- **AI Chat in Side Panel** — Conversational interface that lives alongside your browsing
-- **Multi-Model Support** — Choose from Claude, GPT-4o, Gemini, Llama, and any model available on OpenRouter
-- **9 Browser Automation Tools** — Click, type, scroll, navigate, read pages, and more
-- **Agentic Loop** — Configurable up to 40 iterations for complex multi-step tasks
-- **Real-Time Streaming** — Token-by-token response display for instant feedback
-- **LinkedIn Optimization** — Structured data extraction from LinkedIn profiles via JSON-LD
-- **Airtable Support** — Smart text-based clicking to handle Airtable's dynamic CSS classes
-- **Activity Log** — Track every tool execution with status, target, and timestamp
-- **Conversation History** — Save and restore past conversations
-- **Custom Prompts** — Create and manage reusable prompt templates
-- **Guided Onboarding** — Step-by-step first-launch setup
-- **Stop Mechanism** — Cancel the agent mid-execution at any time
+- **AI Chat in Side Panel** -> Conversational interface that lives alongside your browsing
+- **Multi-Model Support** -> Choose from Claude, GPT-4o, Gemini, Llama, and any model available on OpenRouter
+- **9 Browser Automation Tools** -> Click, type, scroll, navigate, read pages, and more
+- **Agentic Loop** -> Configurable up to 40 iterations for complex multi-step tasks
+- **Real-Time Streaming** -> Token-by-token response display for instant feedback
+- **LinkedIn Optimization** -> Structured data extraction from LinkedIn profiles via JSON-LD
+- **Airtable Support** -> Smart text-based clicking to handle Airtable's dynamic CSS classes
+- **Activity Log** -> Track every tool execution with status, target, and timestamp
+- **Conversation History** -> Save and restore past conversations
+- **Custom Prompts** -> Create and manage reusable prompt templates
+- **Guided Onboarding** -> Step-by-step first-launch setup
+- **Stop Mechanism** -> Cancel the agent mid-execution at any time
 
 ---
 
@@ -146,7 +146,7 @@ You can change these settings at any time from the **Settings** tab.
 
 ### Basic Chat
 
-Open the side panel and type your message. Gecko Agent will respond using the selected LLM — just like any AI chat.
+Open the side panel and type your message. Gecko Agent will respond using the selected LLM, just like any AI chat.
 
 ### Browser Automation
 
@@ -170,10 +170,10 @@ Click the "Submit" button on this page.
 
 ### How the Agent Loop Works
 
-1. **Think** — The AI analyzes your request and the current page state
-2. **Act** — It selects and executes a browser tool (click, type, read, navigate...)
-3. **Observe** — It reads the result of the action
-4. **Repeat** — Steps 1–3 repeat until the task is complete (up to 40 iterations)
+1. **Think** -> The AI analyzes your request and the current page state
+2. **Act** -> It selects and executes a browser tool (click, type, read, navigate...)
+3. **Observe** -> It reads the result of the action
+4. **Repeat** -> Steps 1–3 repeat until the task is complete (up to 40 iterations)
 
 ### Stopping the Agent
 
@@ -221,7 +221,7 @@ npm install
 npm run dev
 ```
 
-The `npm run dev` command uses Vite with the CRXJS plugin, which enables **hot module replacement** — changes to the side panel UI update instantly without reloading the extension.
+The `npm run dev` command uses Vite with the CRXJS plugin, which enables **hot module replacement**, changes to the side panel UI update instantly without reloading the extension.
 
 ### Loading in Chrome (Dev Mode)
 
@@ -314,7 +314,7 @@ Contributions are welcome! Here's how to get started:
 ### Guidelines
 
 - Follow the conventions documented in [`DEV-RULES.md`](DEV-RULES.md)
-- Use TypeScript strict mode — no `any` types
+- Use TypeScript strict mode, no `any` types
 - Keep functions under 40 lines, components under 150 lines
 - Add comments in code to explain complex logic
 - Test your changes by loading the extension in Chrome
