@@ -5,7 +5,7 @@
 <h1 align="center">Gecko Agent</h1>
 
 <p align="center">
-  <strong>AI-powered browser automation assistant — right in your Chrome side panel.</strong>
+  <strong>AI-powered agentic browser automation assistant — right in your Chrome side panel.</strong>
 </p>
 
 <p align="center">
