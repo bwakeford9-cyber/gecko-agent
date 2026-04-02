@@ -134,9 +134,9 @@ You can change these settings at any time from the **Settings** tab.
 
 | Model | Provider | Best For |
 |-------|----------|----------|
-| Claude 3.5 Sonnet | Anthropic | Complex reasoning, long instructions |
-| GPT-4o | OpenAI | General-purpose tasks |
-| Gemini 2.0 Flash | Google | Fast responses, simple tasks |
+| Claude 4.6 Opus | Anthropic | Complex reasoning, code |
+| GPT-5.4 | OpenAI | General-purpose tasks |
+| Gemini 3.0 Flash | Google | Fast responses, simple tasks |
 | Llama 3.3 70B | Meta | Open-source alternative |
 | *Any OpenRouter model* | Various | Your choice |
 
