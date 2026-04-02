@@ -57,6 +57,8 @@ The agent operates in a **think → act → observe** loop: it analyzes your req
 - **Custom Prompts** -> Create and manage reusable prompt templates
 - **Guided Onboarding** -> Step-by-step first-launch setup
 - **Stop Mechanism** -> Cancel the agent mid-execution at any time
+  
+<img width="3500" height="1969" alt="gecko agent cover" src="https://github.com/user-attachments/assets/f2825d8a-9dcb-4981-a4cc-7c748770176e" />
 
 ---
 
