@@ -120,7 +120,7 @@ This compiles the project into the `dist/` folder.
 1. Go to [openrouter.ai/keys](https://openrouter.ai/keys)
 2. Create an account or sign in
 3. Generate a new API key
-4. Copy the key
+4. Copy the key.
 
 ### 2. Configure the Extension
 
