@@ -252,7 +252,7 @@ Si tu choisis de proposer un mode plus intrusif (toujours en rappelant que c’e
 - Documentation utilisateur
     - Tutoriel d’installation et de configuration.
     - Explication claire des modes (assistif vs automation) et de leurs implications.
-    - Section dédiée "LinkedIn" qui :
+    - Section dédiée (LinkedIn) qui :
         - Explique les règles de la plateforme.[^2][^1]
         - Donne les recommandations de volume, lent ramp‑up et human‑like (d’après les bonnes pratiques publiques).[^3][^4]
         - Rappelle que la responsabilité d’usage final revient à l’utilisateur.
